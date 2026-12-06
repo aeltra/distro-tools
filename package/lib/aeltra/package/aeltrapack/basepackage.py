@@ -68,6 +68,8 @@ class BasePackage:
                 raise ValueError(msg)
             #end if
 
+            seen = set()
+
             for node in dep_node.xpath("package|choice"):
                 alternatives = []
 
@@ -91,6 +93,14 @@ class BasePackage:
 
                 if not alternatives:
                     continue
+
+                # The same entry a second time: two entries of a recipe
+                # that differ only in a prefix for another kind of build.
+                entry = tuple((dep.name, dep.version) for dep in alternatives)
+
+                if entry in seen:
+                    continue
+                seen.add(entry)
 
                 for dep in alternatives:
                     spec.index[dep.name] = dep
