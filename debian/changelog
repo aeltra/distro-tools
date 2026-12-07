@@ -1,3 +1,16 @@
+aeltra-distro-tools (1.20.2-1) unstable; urgency=medium
+
+  * package: a condition of a recipe (an "if" attribute) uses a closed
+    vocabulary: true, false, the kind of build, the machine of the
+    target, the machine of the tools and the C library. Any other word
+    fails the validation of the recipe, whatever the build is for. A
+    term that was misspelt used to be false without a word.
+  * package: an error in a condition is reported as an error of the
+    recipe, with the line and the part of the recipe it is in.
+  * misc: Platform.MACHINES lists the machines there is a triplet for.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Mon, 07 Dec 2026 21:41:21 +0300
+
 aeltra-distro-tools (1.20.1-1) unstable; urgency=medium
 
   * package: a dependency that a recipe names twice is in the package
