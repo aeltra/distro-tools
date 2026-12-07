@@ -27,7 +27,7 @@ import re
 import sys
 import textwrap
 
-from typing import List
+from typing import List, Optional
 
 class FilterParser:
 
@@ -40,7 +40,13 @@ class FilterParser:
     class SyntaxError(Error):
         pass
 
-    def __init__(self, true_terms: List[str]):
+    def __init__(self, true_terms: List[str],
+            known_terms: Optional[List[str]] = None):
+        """
+        A term that is not among the true terms is false. With known_terms,
+        which are the terms an expression may use next to the true ones, a
+        term that is in neither list is an error.
+        """
         token_dict = {
             "open":
                 re.escape("("),
@@ -70,6 +76,11 @@ class FilterParser:
                 False
         }
 
+        self.closed = known_terms is not None
+
+        for term in known_terms or []:
+            self.symbols[term] = False
+
         for term in true_terms:
             self.symbols[term] = True
     #end function
@@ -86,6 +97,12 @@ class FilterParser:
                 continue
             elif token_type == "word" and token in ("and", "or"):
                 token_type = token
+            elif token_type == "word" and self.closed \
+                    and token not in self.symbols:
+                raise FilterParser.SyntaxError(
+                    'unknown term "{}" at position {}'
+                    .format(token, token_start)
+                )
             elif token_type == "unknown":
                 raise FilterParser.SyntaxError(
                     'invalid token "{}" at position {}'
@@ -548,6 +565,34 @@ class FilterParser:
             except FilterParser.Error:
                 print("Symbol {} wasn't parsed correctly.".format(sym))
                 success = False
+
+        # With a closed vocabulary.
+        parser = FilterParser(
+            true_terms=["aarch64", "musl"], known_terms=["s390x", "glibc"]
+        )
+
+        tests = [
+            ["aarch64 and !s390x", True],
+            ["glibc or s390x", False],
+            ["true and !false", True],
+            ["aarch64 and ppc64le", 'unknown term "ppc64le" at position 13'],
+            ["!(musl or tools)", 'unknown term "tools" at position 11']
+        ]
+
+        for expression, expected_result in tests:
+            try:
+                result = parser.parse(expression)
+            except FilterParser.Error as e:
+                result = str(e)
+
+            if result != expected_result:
+                print(
+                    "FAILED: {} = {}, expected {}"
+                    .format(expression, result, expected_result)
+                )
+                success = False
+            #end if
+        #end for
 
         return success
     #end function

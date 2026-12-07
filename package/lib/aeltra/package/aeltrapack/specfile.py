@@ -29,6 +29,7 @@ import re
 from lxml import etree
 
 from aeltra.error import InvocationError, MalformedSpecfile
+from aeltra.miscellaneous.platform import Platform
 from aeltra.package.aeltrapack.filterparser import FilterParser
 from aeltra.package.aeltrapack.serialize import SpecfileSerializer
 
@@ -39,6 +40,26 @@ class Specfile:
         "relaxng",
         "package.rng.xml"
     )
+
+    BUILD_KINDS = ["target", "tools", "cross-tools"]
+    LIBC_NAMES  = ["glibc", "musl"]
+
+    @staticmethod
+    def condition_terms():
+        """
+        The terms that a condition (an "if" attribute) may use, next to
+        "true" and "false": the kind of build, the machine of the tools, the
+        machine of the target and the C library.
+
+        Example: "target-build", "tools-x86_64", "riscv64", "glibc"
+        """
+        return [
+            *["{}-build".format(kind) for kind in Specfile.BUILD_KINDS],
+            *["tools-{}".format(machine) for machine in Platform.MACHINES],
+            *Platform.MACHINES,
+            *Specfile.LIBC_NAMES
+        ]
+    #end function
 
     def __init__(self, filename):
         if not os.path.exists(filename):
@@ -61,7 +82,7 @@ class Specfile:
         if true_terms is None:
             true_terms = []
 
-        parser = FilterParser(true_terms)
+        parser = FilterParser(true_terms, known_terms=self.condition_terms())
         nodes_to_remove = set()
 
         for element in self.xml_doc.getroot().iter():
@@ -71,7 +92,15 @@ class Specfile:
             if expr is None:
                 continue
 
-            if parser.parse(expr) is False:
+            try:
+                keep = parser.parse(expr)
+            except FilterParser.Error as e:
+                raise MalformedSpecfile(
+                    "condition errors:\n" +
+                        self._condition_error(element, expr, e)
+                )
+
+            if keep is False:
                 if element.tag != "source":
                     nodes_to_remove.add(element)
                 else:
@@ -91,6 +120,7 @@ class Specfile:
     def validate(self):
         self.validate_structure()
         self.validate_format()
+        self.validate_conditions()
         return self
     #end function
 
@@ -140,6 +170,32 @@ class Specfile:
 
         if errors:
             msg = "format errors:\n" + "\n".join(errors)
+            raise MalformedSpecfile(msg)
+        #end if
+
+        return True
+    #end function
+
+    def validate_conditions(self):
+        """
+        Checks every condition, whatever the build is for: a term that is
+        misspelt is found on any machine, and not only where it would have
+        been true.
+        """
+        errors = []
+        parser = FilterParser([], known_terms=self.condition_terms())
+
+        for element in self.xml_doc.xpath("//*[@if]"):
+            expr = element.attrib["if"]
+
+            try:
+                parser.parse(expr)
+            except FilterParser.Error as e:
+                errors.append(self._condition_error(element, expr, e))
+        #end for
+
+        if errors:
+            msg = "condition errors:\n" + "\n".join(errors)
             raise MalformedSpecfile(msg)
         #end if
 
@@ -242,6 +298,28 @@ class Specfile:
     def build_if(self):
         return self.xml_doc.xpath(
             "string(/control/source/@if)"
+        )
+    #end function
+
+    # PRIVATE
+
+    def _condition_error(self, element, expr, error):
+        # The line is one of the file the element was written in, which for
+        # a part that is included is not the file that was opened. The part
+        # (the source, a binary package) says which one it is.
+        part = element
+
+        while part.getparent() is not None \
+                and part.getparent().getparent() is not None:
+            part = part.getparent()
+
+        where = part.tag
+
+        if part.get("name"):
+            where += " '%s'" % part.get("name")
+
+        return "* %s/@if on line %s of %s: '%s': %s." % (
+            element.tag, element.sourceline, where, expr, error
         )
     #end function
 

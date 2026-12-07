@@ -40,6 +40,11 @@ class Platform:
         "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     TOOLS_PATH             = "/tools/sbin:/tools/bin"
 
+    # The machines that target_for_machine knows a triplet for.
+    MACHINES = [
+        "aarch64", "loongarch64", "powerpc64le", "riscv64", "s390x", "x86_64"
+    ]
+
     STACK_CLASH_MACHINES       = ["aarch64", "x86_64"]
     CF_PROTECTION_MACHINES     = ["x86_64"]
     BRANCH_PROTECTION_MACHINES = ["aarch64"]
