@@ -50,6 +50,10 @@ LOGGER = logging.getLogger(__name__)
 
 class BinaryPackage(BasePackage):
 
+    # What the package that provides /bin/sh provides. A package with a
+    # script that runs with /bin/sh requires it.
+    SYSTEM_SHELL = "posix-shell"
+
     class EntryAttributes:
 
         def __init__(self, spec={}):
@@ -181,11 +185,15 @@ class BinaryPackage(BasePackage):
         #end for
 
         self.maintainer_scripts = {}
+        uses_system_shell = False
+
         for node in bin_node.findall("maintainer-scripts/*"):
             if node.tag in ["preinst", "postinst", "prerm", "postrm"]:
                 self.maintainer_scripts[node.tag] = \
                     self._script_header(node) + \
                     etree.tostring(node, method="text", encoding="unicode")
+                if node.get("interpreter", "sh") == "sh":
+                    uses_system_shell = True
             #end if
         #end for
 
@@ -209,7 +217,12 @@ class BinaryPackage(BasePackage):
             self.maintainer_scripts["trigger"] = \
                 self._script_header(script_node) + \
                 etree.tostring(script_node, method="text", encoding="unicode")
+            if script_node.get("interpreter", "sh") == "sh":
+                uses_system_shell = True
         #end if
+
+        if uses_system_shell:
+            self._require_system_shell()
 
         content_node = bin_node.find("contents")
         if content_node is not None:
@@ -923,6 +936,26 @@ class BinaryPackage(BasePackage):
                    Platform.SYSTEM_PATH, Platform.TOOLS_PATH)
 
         )
+    #end function
+
+    def _require_system_shell(self):
+        """The shell is a package like any other. Without a dependency on
+        it, a package with a script that runs with /bin/sh can be unpacked
+        and configured before the shell when a system is installed, and its
+        script cannot run. A package for the tools folder runs its scripts
+        with the same /bin/sh, so the dependency has no prefix. The package
+        that provides the shell does not require itself."""
+        provides = self.relations.get("provides")
+
+        if provides is not None and self.SYSTEM_SHELL in provides.index:
+            return
+
+        if "requires" not in self.relations:
+            self.relations["requires"] = \
+                    BasePackage.DependencySpecification()
+
+        self.relations["requires"][self.SYSTEM_SHELL] = \
+                BasePackage.Dependency(self.SYSTEM_SHELL)
     #end function
 
     _TRIGGER_PATH_RE = re.compile(
