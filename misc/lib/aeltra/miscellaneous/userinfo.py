@@ -29,6 +29,9 @@ import socket
 
 class UserInfo:
 
+    # The file that marks a build-box target, as aept looks for it.
+    TARGET_MARKER = "/etc/target"
+
     @staticmethod
     def homedir():
         home = None
@@ -52,9 +55,25 @@ class UserInfo:
 
     @staticmethod
     def cache_dir() -> str | None:
+        """Where the downloads are kept, the first of:
+
+        1. inside a build-box target, when not running as root,
+           <home>/RealHome/.aeltra/cache, if the home of the host is
+           mounted there and has a .aeltra folder. The host and all its
+           targets then share one cache, as they share the package cache
+           of aept, and it outlives the target;
+        2. <home>/.aeltra/cache.
+        """
         home = UserInfo.homedir()
         if not home:
             return None
+
+        if os.getuid() != 0 and os.path.exists(UserInfo.TARGET_MARKER):
+            host_folder = os.path.join(home, "RealHome", ".aeltra")
+            if os.path.isdir(host_folder):
+                return os.path.join(host_folder, "cache")
+        #end if
+
         return os.path.join(home, ".aeltra", "cache")
     #end function
 
