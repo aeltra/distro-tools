@@ -1,3 +1,14 @@
+aeltra-distro-tools (1.20.4-1) unstable; urgency=medium
+
+  * misc: inside a build-box target, the cache folder is the one in the
+    home of the host, <home>/RealHome/.aeltra/cache, where aept finds
+    auth.conf as well. The sources aeltra-pack downloaded were kept in
+    the home of the target before, lost with it and fetched again for
+    every build. Root and builds outside a target keep
+    <home>/.aeltra/cache.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Thu, 10 Dec 2026 11:49:51 +0300
+
 aeltra-distro-tools (1.20.3-1) unstable; urgency=medium
 
   * package: a package with a maintainer or trigger script that runs with
