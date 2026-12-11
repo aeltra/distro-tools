@@ -328,6 +328,15 @@ class Platform:
         return result
     #end function
 
+    @staticmethod
+    def is_build_box_target():
+        """
+        True inside a build-box target. build-box writes /etc/target into
+        every target, and aept and the build system look for it as well.
+        """
+        return os.path.exists("/etc/target")
+    #end function
+
     # HELPERS
 
     @staticmethod

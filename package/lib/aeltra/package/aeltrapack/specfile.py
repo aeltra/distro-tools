@@ -49,15 +49,19 @@ class Specfile:
         """
         The terms that a condition (an "if" attribute) may use, next to
         "true" and "false": the kind of build, the machine of the tools, the
-        machine of the target and the C library.
+        machine of the target, the C library and whether the build runs in
+        a build-box target, where the packages for the tools folder can be
+        installed.
 
-        Example: "target-build", "tools-x86_64", "riscv64", "glibc"
+        Example: "target-build", "tools-x86_64", "riscv64", "glibc",
+        "build-box"
         """
         return [
             *["{}-build".format(kind) for kind in Specfile.BUILD_KINDS],
             *["tools-{}".format(machine) for machine in Platform.MACHINES],
             *Platform.MACHINES,
-            *Specfile.LIBC_NAMES
+            *Specfile.LIBC_NAMES,
+            "build-box"
         ]
     #end function
 

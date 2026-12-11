@@ -1,17 +1,19 @@
 # -*- encoding: utf-8 -*-
 #
 # A condition (an "if" attribute) uses a closed vocabulary: the kind of
-# build, the machine of the tools, the machine of the target and the C
-# library. A term that is misspelt was false without a word, on every
-# machine but the one it was meant for. Now it fails the recipe wherever
-# it is read.
+# build, the machine of the tools, the machine of the target, the C
+# library and whether the build runs in a build-box target. A term that
+# is misspelt was false without a word, on every machine but the one it
+# was meant for. Now it fails the recipe wherever it is read.
 
 import os
 
 import pytest
 
 from aeltra.error import MalformedSpecfile
+from aeltra.miscellaneous.platform import Platform
 from aeltra.package.aeltrapack.filterparser import FilterParser
+from aeltra.package.aeltrapack.packagecontrol import PackageControl
 from aeltra.package.aeltrapack.specfile import Specfile
 
 CONTROL = """\
@@ -71,7 +73,8 @@ def test_the_vocabulary():
 
     for term in ("target-build", "tools-build", "cross-tools-build",
             "aarch64", "loongarch64", "powerpc64le", "riscv64", "s390x",
-            "x86_64", "tools-aarch64", "tools-x86_64", "glibc", "musl"):
+            "x86_64", "tools-aarch64", "tools-x86_64", "glibc", "musl",
+            "build-box"):
         assert term in terms
 
     assert len(terms) == len(set(terms))
@@ -184,3 +187,29 @@ def test_a_machine_given_on_the_command_line_is_a_term(tmp_path):
     )
 
     assert names(specfile, "/control/source/requires/package") == ["b", "c"]
+
+
+def build_requirements(tmp_path, **kwargs):
+    recipe(tmp_path, requires_if="target-build and build-box")
+    control = PackageControl(
+        os.path.join(str(tmp_path), "package.xml"), build_for="target",
+        arch="aarch64", tools_arch="x86_64", libc_name="musl", **kwargs
+    )
+    return str(control.src_pkg.build_dependencies())
+
+
+def test_build_box_is_true_inside_a_target(tmp_path):
+    # A recipe can install the packages for the tools folder there, and
+    # has to do without them everywhere else.
+    assert build_requirements(tmp_path, build_box=True) == "b, c"
+    assert build_requirements(tmp_path, build_box=False) == "c"
+
+
+def test_build_box_is_found_from_etc_target(tmp_path, monkeypatch):
+    monkeypatch.setattr(Platform, "is_build_box_target",
+        staticmethod(lambda: True))
+    assert build_requirements(tmp_path) == "b, c"
+
+    monkeypatch.setattr(Platform, "is_build_box_target",
+        staticmethod(lambda: False))
+    assert build_requirements(tmp_path) == "c"

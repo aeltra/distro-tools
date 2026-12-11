@@ -60,6 +60,8 @@ class PackageControl:
         self.parms = {
             "arch":
                 Platform.target_machine(),
+            "build_box":
+                Platform.is_build_box_target(),
             "build_for":
                 "target",
             "copy_archives":
@@ -106,15 +108,18 @@ class PackageControl:
             #end for
         #end if
 
-        specfile.preprocess(
-            true_terms=[
-                # Example: "target-build", "tools-x86_64", "riscv64", "glibc"
-                "{}-build".format(build_for),
-                "tools-{}".format(self.parms["tools_arch"]),
-                self.parms["arch"],
-                self.parms["libc_name"]
-            ]
-        )
+        true_terms = [
+            # Example: "target-build", "tools-x86_64", "riscv64", "glibc"
+            "{}-build".format(build_for),
+            "tools-{}".format(self.parms["tools_arch"]),
+            self.parms["arch"],
+            self.parms["libc_name"]
+        ]
+
+        if self.parms["build_box"]:
+            true_terms.append("build-box")
+
+        specfile.preprocess(true_terms=true_terms)
 
         if not cache_dir:
             cache_dir = UserInfo.cache_dir()
