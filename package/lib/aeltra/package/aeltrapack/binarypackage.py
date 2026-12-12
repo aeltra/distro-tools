@@ -654,16 +654,19 @@ class BinaryPackage(BasePackage):
             if not (attr.stats.mode & stat.S_IWUSR):
                 os.chmod(src_path, attr.stats.mode | stat.S_IWUSR)
 
-            # separate debug information
+            # separate debug information, with the debug sections
+            # compressed
             if build_id:
                 cmd_list = [
-                    [objcopy, "--only-keep-debug", src_path, dbg_path],
+                    [objcopy, "--only-keep-debug", "--compress-debug-sections",
+                        src_path, dbg_path],
                     [objcopy, "--strip-unneeded",  src_path          ],
                 ]
             else:
                 dbg_file = os.path.basename(dbg_path)
                 cmd_list = [
-                    [objcopy, "--only-keep-debug", src_path, dbg_file],
+                    [objcopy, "--only-keep-debug", "--compress-debug-sections",
+                        src_path, dbg_file],
                     [objcopy, "--strip-unneeded",  src_path          ],
                     [objcopy, "--add-gnu-debuglink", dbg_file, src_path],
                     ["mv", dbg_file, dbg_path],
