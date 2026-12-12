@@ -1,3 +1,11 @@
+aeltra-distro-tools (1.20.6-1) unstable; urgency=medium
+
+  * package: aeltra-pack compresses the debug sections of the separate
+    debug files below /usr/lib/debug. The debug packages take a fraction
+    of the space they took when installed, and packing them is quicker.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Sat, 12 Dec 2026 15:38:30 +0300
+
 aeltra-distro-tools (1.20.5-1) unstable; urgency=medium
 
   * package: a new condition term, build-box, is true inside a build-box
