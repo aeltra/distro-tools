@@ -81,6 +81,30 @@ def test_bootstrap_takes_the_sources_from_the_specs(
     assert generator[1:] == [("prepare",), ("customize", "a.spec")]
 
 
+def test_bootstrap_makes_no_build_box_target_by_default(
+        release, generator, tmp_path):
+    run("bootstrap", "-a", "aarch64", str(tmp_path), "a.spec")
+
+    assert "build_box_target" not in generator[0][1]
+
+
+def test_bootstrap_makes_a_build_box_target_on_request(
+        release, generator, tmp_path):
+    run("bootstrap", "-a", "aarch64", "--build-box-target", "c1",
+        str(tmp_path), "a.spec")
+
+    assert generator[0][1]["build_box_target"] == "c1"
+    assert generator[1:] == [("prepare",), ("customize", "a.spec")]
+
+
+def test_bootstrap_refuses_an_empty_target_id(release, generator, tmp_path):
+    with pytest.raises(ImageGenCli.Error, match="build-box target is empty"):
+        run("bootstrap", "-a", "aarch64", "--build-box-target", " ",
+            str(tmp_path), "a.spec")
+
+    assert generator == []
+
+
 @pytest.mark.parametrize("option", [
     ["--repo", "extended"], ["--repo-base", "https://mine/dists"],
 ])

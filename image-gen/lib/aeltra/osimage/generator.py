@@ -145,6 +145,18 @@ class ImageGenerator:
         """
     )
 
+    # What makes a root a build-box target for aept, aeltra-pack and the
+    # uname wrapper. In such a root aept installs the variant of the C
+    # library with the exec redirect.
+    ETC_TARGET_TEMPLATE = textwrap.dedent(
+        """\
+        TARGET_ID={target_id}
+        TARGET_MACHINE={machine}
+        TARGET_TYPE={target_type}
+        TOOLS_TYPE={tools_type}
+        """
+    )
+
     ETC_HOSTS = textwrap.dedent(
         """\
         127.0.0.1 localhost
@@ -164,12 +176,14 @@ class ImageGenerator:
         arch,
         libc="musl",
         verify=True,
+        build_box_target=None,
         **kwargs
     ):
-        self._release   = release
-        self._arch      = arch
-        self._libc      = libc
-        self._verify    = verify
+        self._release          = release
+        self._arch             = arch
+        self._libc             = libc
+        self._verify           = verify
+        self._build_box_target = build_box_target
 
         opt_check_sig = "option check_signature {}".format(
             1 if self._verify else 0
@@ -213,6 +227,17 @@ class ImageGenerator:
             os.makedirs(full_path, exist_ok=True)
             os.chmod(full_path, mode)
         #end for
+
+        # Before the first package: aept decides by it which C library a
+        # root gets, and a root cannot keep the other one.
+        if self._build_box_target:
+            with open(sysroot + "/etc/target", "w", encoding="utf-8") as f:
+                f.write(
+                    self.ETC_TARGET_TEMPLATE.format(
+                        target_id=self._build_box_target, **self.context
+                    )
+                )
+        #end if
 
         self._write_config_files(sysroot)
         self._write_aept_config(sysroot, self._lookup_sources())

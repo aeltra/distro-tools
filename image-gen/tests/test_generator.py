@@ -267,3 +267,40 @@ def test_cleanup_writes_the_union_with_more_repositories(
     assert source_names(sysroot) == [
         "core-main", "core-tools", "extended-main", "extended-tools",
     ]
+
+
+# ── build-box targets ────────────────────────────────────────────────
+
+def test_a_root_is_no_build_box_target_by_default(calls, generator, tmp_path):
+    root = tmp_path / "fresh"
+    root.mkdir()
+
+    generator.prepare(str(root))
+
+    assert not (root / "etc" / "target").exists()
+
+
+def test_etc_target_is_written_before_the_first_package(
+        monkeypatch, calls, tmp_path):
+    root = tmp_path / "fresh"
+    root.mkdir()
+    seen = []
+
+    def run(sysroot, prog, cmd, **kwargs):
+        seen.append((root / "etc" / "target").read_text())
+
+    monkeypatch.setattr(generator_module.Subprocess, "run", staticmethod(run))
+    monkeypatch.setattr(
+        generator_module.Platform, "uname", lambda opt: "x86_64"
+    )
+
+    ImageGenerator(
+        release="ollie", arch="aarch64", build_box_target="aarch64-1"
+    ).prepare(str(root))
+
+    assert seen == [
+        "TARGET_ID=aarch64-1\n"
+        "TARGET_MACHINE=aarch64\n"
+        "TARGET_TYPE=aarch64-linux-musl\n"
+        "TOOLS_TYPE=x86_64-tools-linux-musl\n"
+    ]

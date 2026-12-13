@@ -63,6 +63,12 @@ class ImageGenCli:
 
                   --no-verify      Do not verify package list signatures.
 
+                  --build-box-target <id>
+                                   Make the root a build-box target with the
+                                   given ID: /etc/target is written before the
+                                   first package is installed, and the root
+                                   gets the C library with the exec redirect.
+
                 Each spec is applied with the "core" repository and the "main"
                 pocket, plus what its @repositories and @pockets lines name.
                 """  # noqa
@@ -79,6 +85,7 @@ class ImageGenCli:
             opts, args = getopt.getopt(
                 args, "a:hl:r:", [
                     "arch=",
+                    "build-box-target=",
                     "help",
                     "libc=",
                     "no-verify",
@@ -115,6 +122,12 @@ class ImageGenCli:
                 kwargs["libc"] = v.strip()
             elif o == "--no-verify":
                 kwargs["verify"] = False
+            elif o == "--build-box-target":
+                if not v.strip():
+                    raise ImageGenCli.Error(
+                        "the ID of the build-box target is empty."
+                    )
+                kwargs["build_box_target"] = v.strip()
         #end for
 
         release, libc, arch = kwargs["release"], kwargs["libc"], kwargs["arch"]
