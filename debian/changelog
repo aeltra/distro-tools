@@ -1,3 +1,17 @@
+aeltra-distro-tools (1.20.8-1) unstable; urgency=medium
+
+  * package: aeltra-pack writes a library dependency on a variant of the
+    C library for build-box targets (musl-libc-bbox, libc6-bbox) against
+    its clean package, so that packages built in a box install anywhere.
+  * package: aeltra-pack checks by folder what was installed but is in no
+    package. A file that one of two variants in two folders leaves out
+    is reported, the other variant no longer hides it.
+  * image-gen: aeltra-image bootstrap --build-box-target <id> writes
+    /etc/target before the first package, so that the root gets the C
+    library with the exec redirect, as a build-box target does.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Sun, 13 Dec 2026 18:13:26 +0300
+
 aeltra-distro-tools (1.20.7-1) unstable; urgency=medium
 
   * package: aeltra-pack leaves the debug sections of the separate debug
