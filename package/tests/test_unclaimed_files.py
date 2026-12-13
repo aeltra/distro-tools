@@ -105,6 +105,44 @@ def test_copies_in_the_folders_of_packages(install):
         ["/usr/lib/c", "/usr/lib/pkgconfig/b.pc"]
 
 
+def test_copies_from_a_folder_of_the_recipe(install):
+    # gcc installs into a folder of its own and moves or copies from there
+    root = install("/all/usr/lib/b", "/all/usr/lib/c", "/b/usr/lib/b")
+    assert unclaimed(root, Package(root / "b", "/usr/lib/b")) == \
+        ["/all/usr/lib/c"]
+
+
+def test_variant_in_a_folder_below_another_package(install):
+    # The file a variant leaves out is reported, although the package of
+    # the install folder has the same path.
+    root = install("/usr/bin/ldd", "/usr/lib/libc.so",
+                   "/bbox/usr/bin/ldd", "/bbox/usr/lib/libc.so")
+    assert unclaimed(root, Package(root, "/usr/bin/ldd", "/usr/lib/libc.so"),
+                     Package(root / "bbox", "/usr/lib/libc.so")) == \
+        ["/bbox/usr/bin/ldd"]
+
+
+def test_variants_side_by_side(install):
+    # Both ways round: what one of two variants leaves out is reported.
+    root = install("/a/usr/bin/x", "/a/usr/lib/liba.so",
+                   "/b/usr/bin/x", "/b/usr/lib/liba.so")
+    assert unclaimed(root, Package(root / "a", "/usr/bin/x",
+                                   "/usr/lib/liba.so"),
+                     Package(root / "b", "/usr/lib/liba.so")) == \
+        ["/b/usr/bin/x"]
+    assert unclaimed(root, Package(root / "a", "/usr/lib/liba.so"),
+                     Package(root / "b", "/usr/bin/x",
+                             "/usr/lib/liba.so")) == \
+        ["/a/usr/bin/x"]
+
+
+def test_a_package_without_files_has_no_folder(install):
+    # As the packages of distro-tools that only depend on others.
+    root = install("/usr/bin/a", "/sub/usr/bin/a")
+    assert unclaimed(root, Package(root), Package(root / "sub",
+                                                  "/usr/bin/a")) == []
+
+
 def test_same_name_in_another_folder_is_reported(install):
     root = install("/usr/bin/a", "/usr/lib/a")
     assert unclaimed(root, Package(root, "/usr/bin/a")) == ["/usr/lib/a"]

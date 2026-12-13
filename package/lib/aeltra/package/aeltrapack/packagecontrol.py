@@ -524,15 +524,40 @@ class PackageControl:
         slash at the end, if these would be many."""
         install_dir = self.defines["AELTRA_INSTALL_DIR"]
 
-        claimed = set()
-        for pkg in self.bin_pkgs:
-            for src in pkg.contents:
-                claimed.add(os.sep + os.path.normpath(src).lstrip(os.sep))
+        # What the packages claim, all together and by the folder they take
+        # their files from, "" for the install folder itself.
+        claimed    = set()
+        claimed_in = {}
 
-        # It is the path in a package that counts: a recipe may copy files to
-        # the folders of packages, which are folders of the install folder,
-        # or install variants of which a file is only needed once.
+        for pkg in self.bin_pkgs:
+            paths = {
+                os.sep + os.path.normpath(src).lstrip(os.sep)
+                for src in pkg.contents
+            }
+            claimed.update(paths)
+
+            folder = os.path.relpath(pkg.basedir, install_dir)
+            if paths and not folder.startswith(os.pardir):
+                folder = "" if folder == os.curdir else os.sep + folder
+                claimed_in.setdefault(folder, set()).update(paths)
+            #end if
+        #end for
+
+        # In the folder of packages, a file is claimed by these packages only,
+        # at its path in the folder: a file that one of two variants leaves
+        # out is not hidden by the other one. Elsewhere it is the path in a
+        # package that counts, a recipe may install into a folder of its own
+        # and copy files from there to the folders of packages.
         def is_claimed(rel_path):
+            folders = [
+                f for f in claimed_in if rel_path.startswith(f + os.sep)
+            ]
+
+            if folders:
+                folder = max(folders, key=len)
+                return rel_path[len(folder):] in claimed_in[folder]
+            #end if
+
             parts = rel_path.split(os.sep)
             return any(
                 os.sep + os.sep.join(parts[i:]) in claimed
