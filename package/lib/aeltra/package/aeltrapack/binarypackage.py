@@ -117,6 +117,8 @@ class BinaryPackage(BasePackage):
 
         self.make_debug_pkgs = \
             kwargs.get("debug_pkgs", True)
+        self.compress_debug_sections = \
+            kwargs.get("compress_debug_sections")
         self.install_prefix = \
             kwargs.get("install_prefix", "/usr")
         self.host_type = \
@@ -614,6 +616,14 @@ class BinaryPackage(BasePackage):
         hardlinks = {}
         install_prefix = self.install_prefix.lstrip("/")
 
+        # Uncompressed, the debug files take more room once installed, but
+        # zstd packs them much better.
+        compress_opts = []
+        if self.compress_debug_sections:
+            compress_opts.append(
+                "--compress-debug-sections=" + self.compress_debug_sections
+            )
+
         # strip unstripped objects
         for src, attr in self.contents.items():
             if not (attr.stats.is_file and attr.stats.is_elf_binary):
@@ -654,18 +664,17 @@ class BinaryPackage(BasePackage):
             if not (attr.stats.mode & stat.S_IWUSR):
                 os.chmod(src_path, attr.stats.mode | stat.S_IWUSR)
 
-            # separate debug information, with the debug sections
-            # compressed
+            # separate debug information
             if build_id:
                 cmd_list = [
-                    [objcopy, "--only-keep-debug", "--compress-debug-sections",
+                    [objcopy, "--only-keep-debug", *compress_opts,
                         src_path, dbg_path],
                     [objcopy, "--strip-unneeded",  src_path          ],
                 ]
             else:
                 dbg_file = os.path.basename(dbg_path)
                 cmd_list = [
-                    [objcopy, "--only-keep-debug", "--compress-debug-sections",
+                    [objcopy, "--only-keep-debug", *compress_opts,
                         src_path, dbg_file],
                     [objcopy, "--strip-unneeded",  src_path          ],
                     [objcopy, "--add-gnu-debuglink", dbg_file, src_path],

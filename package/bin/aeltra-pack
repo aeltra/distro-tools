@@ -99,6 +99,13 @@ def print_usage():
 
           --ignore-deps        Ignore missing build dependencies.
           --no-debug-pkgs      Don't generate debug packages.
+
+          --compress-debug-sections[=<type>]
+                               Compress the debug sections of the separate
+                               debug files, with 'zlib' (default) or 'zstd'.
+                               Without this option, they are left
+                               uncompressed.
+
           --no-copy-archives   Do not create local copies of sources archives.
           --force-local        Use local sources only (including the cache), don't
                                perform any downloads.
@@ -143,6 +150,8 @@ def parse_cmd_line():
             Platform.target_machine(),
         "build_for":
             "target",
+        "compress_debug_sections":
+            None,
         "copy_archives":
             True,
         "debug_pkgs":
@@ -168,11 +177,19 @@ def parse_cmd_line():
             None,
     }
 
+    # getopt knows only options that always or never take a value.
+    argv = [
+        "--compress-debug-sections=zlib"
+            if arg == "--compress-debug-sections" else arg
+        for arg in sys.argv[1:]
+    ]
+
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "ho:upbir", [
+        opts, args = getopt.getopt(argv, "ho:upbir", [
             "arch=",
             "build",
             "build-for=",
+            "compress-debug-sections=",
             "disable-packages=",
             "enable-packages=",
             "fetch-sources",
@@ -209,6 +226,13 @@ def parse_cmd_line():
                 if not v in ["target", "tools", "cross-tools"]:
                     raise InvocationError("cannot build for '%s'." % v)
                 config["build_for"] = v
+                break
+            if case("--compress-debug-sections"):
+                if v not in ["zlib", "zstd"]:
+                    raise InvocationError(
+                        "cannot compress debug sections with '%s'." % v
+                    )
+                config["compress_debug_sections"] = v
                 break
             if case("--disable-packages"):
                 config["disable_packages"] = [x.strip() for x in v.split(",")]

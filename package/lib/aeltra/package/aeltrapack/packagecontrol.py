@@ -64,6 +64,8 @@ class PackageControl:
                 Platform.is_build_box_target(),
             "build_for":
                 "target",
+            "compress_debug_sections":
+                None,
             "copy_archives":
                 True,
             "debug_pkgs":
@@ -266,6 +268,8 @@ class PackageControl:
                 pkg = DebianPackage(
                     node,
                     debug_pkgs=self.parms["debug_pkgs"],
+                    compress_debug_sections=
+                        self.parms["compress_debug_sections"],
                     install_prefix=self.defines["AELTRA_INSTALL_PREFIX"],
                     host_type=self.defines["AELTRA_HOST_TYPE"],
                     target_type=self.defines["AELTRA_TARGET_TYPE"],
