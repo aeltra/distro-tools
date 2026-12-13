@@ -1,3 +1,12 @@
+aeltra-distro-tools (1.20.7-1) unstable; urgency=medium
+
+  * package: aeltra-pack leaves the debug sections of the separate debug
+    files uncompressed again, which makes the debug packages much
+    smaller, at a larger installed size. The new option
+    --compress-debug-sections[=zlib|zstd] compresses them.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Sun, 13 Dec 2026 11:14:01 +0300
+
 aeltra-distro-tools (1.20.6-1) unstable; urgency=medium
 
   * package: aeltra-pack compresses the debug sections of the separate
