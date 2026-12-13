@@ -38,25 +38,51 @@ LOGGER = logging.getLogger(__name__)
 
 class ShlibCache:
 
+    # The variants of the C libraries with the exec redirect, for build-box
+    # targets. A variant provides its clean package with the same version, a
+    # library dependency on it is written against the clean package, so that
+    # a package built in a build-box target installs anywhere.
+    LIBC_VARIANTS = {
+        "musl-libc-bbox": "musl-libc",
+        "libc6-bbox":     "libc6",
+    }
+
+    @classmethod
+    def clean_package_name(cls, name):
+        return cls.LIBC_VARIANTS.get(name, name)
+
     class SharedObject:
 
         def __init__(self, lib_path):
             self.lib_path    = lib_path
+            self.pkg_owner   = None
             self.pkg_name    = None
             self.pkg_version = None
             self.word_size   = None
         #end function
 
-        def package_name(self):
-            if self.pkg_name is None:
+        def package_owner(self):
+            """The package that has the library, a variant of a C library
+            included."""
+            if self.pkg_owner is None:
                 pkg_manager = PackageManager.instance()
 
-                self.pkg_name = (
+                self.pkg_owner = (
                     pkg_manager.which_package_provides(self.lib_path) or
                     pkg_manager.which_package_provides(
                         os.path.realpath(self.lib_path)
                     )
                 )
+
+            return self.pkg_owner
+        #end function
+
+        def package_name(self):
+            """The package that a dependency on the library names."""
+            if self.pkg_name is None:
+                owner = self.package_owner()
+                if owner:
+                    self.pkg_name = ShlibCache.clean_package_name(owner)
 
             return self.pkg_name
         #end function
@@ -65,7 +91,7 @@ class ShlibCache:
             if self.pkg_version is None:
                 pkg_manager = PackageManager.instance()
                 self.pkg_version = pkg_manager\
-                        .installed_version_of_package(self.package_name())
+                        .installed_version_of_package(self.package_owner())
             return self.pkg_version
         #end function
 
@@ -176,7 +202,10 @@ class ShlibCache:
                 continue
 
             new_shared_obj             = ShlibCache.SharedObject(src)
-            new_shared_obj.pkg_name    = binary_package.name
+            new_shared_obj.pkg_owner   = binary_package.name
+            new_shared_obj.pkg_name    = ShlibCache.clean_package_name(
+                binary_package.name
+            )
             new_shared_obj.pkg_version = binary_package.version
             new_shared_obj.word_size   = stats.arch_word_size
 

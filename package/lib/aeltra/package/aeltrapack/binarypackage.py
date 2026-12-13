@@ -41,6 +41,7 @@ from aeltra.error import UnmetDependency, PackagingError
 from aeltra.package.aeltrapack.basepackage import BasePackage
 from aeltra.package.aeltrapack.packagedesc import PackageDescription
 from aeltra.package.aeltrapack.filestats import FileStats
+from aeltra.package.aeltrapack.shlibcache import ShlibCache
 
 from aeltra.miscellaneous.braceexpand import braceexpand
 from aeltra.miscellaneous.platform import Platform
@@ -850,6 +851,10 @@ class BinaryPackage(BasePackage):
         found  = False
         relation = "=" if hard_relation else ">="
 
+        # A variant of a C library needs nothing of the clean package, which
+        # it provides.
+        own_name = ShlibCache.clean_package_name(self.name)
+
         # in 99% of all cases, we should find the object here
         for shared_obj in shlib_cache.get(lib_name, [], fallback=fallback):
             if word_size and shared_obj.arch_word_size() != word_size:
@@ -859,7 +864,7 @@ class BinaryPackage(BasePackage):
 
             if not pkg_name or not version:
                 continue
-            if pkg_name == self.name:
+            if pkg_name == own_name:
                 found = True
                 break
 
@@ -879,13 +884,14 @@ class BinaryPackage(BasePackage):
                     continue
 
                 found = True
+                pkg_name = ShlibCache.clean_package_name(pkg.name)
 
-                if pkg.name != self.name:
+                if pkg_name != own_name:
                     if "requires" not in self.relations:
                         self.relations["requires"] = \
                                 BasePackage.DependencySpecification()
-                    self.relations["requires"][pkg.name] = \
-                            BasePackage.Dependency(pkg.name, "%s %s" %
+                    self.relations["requires"][pkg_name] = \
+                            BasePackage.Dependency(pkg_name, "%s %s" %
                                     (relation, self.version))
                 #end if
 
