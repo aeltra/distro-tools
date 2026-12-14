@@ -22,6 +22,17 @@
 aept --offline-root "$AELTRA_SYSROOT" mark manual --all
 
 ===============================================================================
+= The link awk belongs to whoever installed it first, which is busybox. Give it
+= up, so that gawk takes it.
+===============================================================================
+
+#!/bin/sh
+
+if [ "$(readlink "$AELTRA_SYSROOT/usr/bin/awk")" = "/bin/busybox" ]; then
+    rm -f "$AELTRA_SYSROOT/usr/bin/awk"
+fi
+
+===============================================================================
 = The full versions of some programs that busybox has applets for. The trigger
 = of the busybox package keeps the links for all other applets.
 ===============================================================================
@@ -30,6 +41,12 @@ aept --offline-root "$AELTRA_SYSROOT" mark manual --all
 +sysctl
 +file
 +binutils
++bash
++diffutils
++findutils
++gawk
++grep
++sed
 
 ===============================================================================
 = Install a minimal base system into the tools folder.
@@ -38,6 +55,16 @@ aept --offline-root "$AELTRA_SYSROOT" mark manual --all
 +tools-base-files
 +tools-busybox-binsh
 +tools-aept
+
+===============================================================================
+= The same for the link awk in the tools folder, which tools-gawk then takes.
+===============================================================================
+
+#!/bin/sh
+
+if [ "$(readlink "$AELTRA_SYSROOT/tools/bin/awk")" = "/tools/bin/busybox" ]; then
+    rm -f "$AELTRA_SYSROOT/tools/bin/awk"
+fi
 
 ===============================================================================
 = Add compilers, build systems and other tools commonly needed during software
