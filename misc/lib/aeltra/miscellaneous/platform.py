@@ -33,12 +33,11 @@ from aeltra.miscellaneous.packagemanager import PackageManager
 
 class Platform:
 
-    CONFIG_GUESS           = "/usr/share/misc/config.guess"
-    LIBC_NAME_FILE         = "/usr/share/misc/libc.name"
-    AEPT_MUSL_CONTROL_FILE = "/var/lib/aept/info/musl-libc.control"
-    SYSTEM_PATH            = \
+    CONFIG_GUESS   = "/usr/share/misc/config.guess"
+    LIBC_NAME_FILE = "/usr/share/misc/libc.name"
+    SYSTEM_PATH    = \
         "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-    TOOLS_PATH             = "/tools/sbin:/tools/bin"
+    TOOLS_PATH     = "/tools/sbin:/tools/bin"
 
     # The machines that target_for_machine knows a triplet for.
     MACHINES = [
@@ -259,11 +258,12 @@ class Platform:
     def libc_name():
         result = "glibc"
 
+        # The C library of the system installs this file. Which packages
+        # are installed does not say it: a second C library may be there
+        # next to the one of the system.
         if os.path.exists(Platform.LIBC_NAME_FILE):
             with open(Platform.LIBC_NAME_FILE, "r", encoding="utf-8") as f:
                 result = f.read().strip()
-        elif os.path.exists(Platform.AEPT_MUSL_CONTROL_FILE):
-            result = "musl"
 
         return result
     #end function
