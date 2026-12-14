@@ -1,3 +1,11 @@
+aeltra-distro-tools (1.20.13-1) unstable; urgency=medium
+
+  * misc: Platform.libc_name() only reads /usr/share/misc/libc.name. An
+    installed musl-libc no longer makes it answer musl, a second C
+    library may be installed next to the one of the system.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Mon, 14 Dec 2026 19:08:41 +0300
+
 aeltra-distro-tools (1.20.12-1) unstable; urgency=medium
 
   * The projects leave the license out of their metadata, so that they
