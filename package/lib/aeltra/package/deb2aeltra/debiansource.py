@@ -551,7 +551,10 @@ class DebianSource(PackageUtilsMixin):
                 work_dir=self.work_dir
             )
 
-            pkg.metadata["Description"] = metadata.get("Description", "")
+            pkg.metadata["Description"] = self._fill_in_source_description(
+                metadata.get("Description", ""),
+                source_meta.get("Description", "")
+            )
             pkg.metadata["Section"] = metadata.get(
                 "Section",
                 source_meta["Section"]
@@ -867,6 +870,33 @@ class DebianSource(PackageUtilsMixin):
 
         return orig_tarball, orig_components, deb_tarball, \
                 deb_patches, debdiff_gz
+    #end function
+
+    def _fill_in_source_description(self, description, source_description):
+        """
+        Fills in ${source:Synopsis} and ${source:Extended-Description} in the
+        description of a binary package, with the first line and the rest of
+        the description in the source paragraph of the control file.
+        """
+        if "${source:" not in description:
+            return description
+
+        if not source_description:
+            LOGGER.warning(
+                "the source paragraph has no description to fill in."
+            )
+        #end if
+
+        synopsis, _, extended = source_description.partition("\n")
+
+        description = description.replace(
+            "${source:Synopsis}", synopsis.strip()
+        )
+        description = description.replace(
+            "${source:Extended-Description}", extended.strip()
+        )
+
+        return description
     #end function
 
     def _simplify_package_contents(self):
