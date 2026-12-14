@@ -1,3 +1,11 @@
+aeltra-distro-tools (1.20.11-1) unstable; urgency=medium
+
+  * image-gen: build-essential installs bash, diffutils, findutils, gawk,
+    grep and sed for the target, and lets gawk take the link awk from
+    busybox, for the target and the tools.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Mon, 14 Dec 2026 14:49:25 +0300
+
 aeltra-distro-tools (1.20.10-1) unstable; urgency=medium
 
   * package: aeltra-pack runs cmake in the rules with CPPFLAGS added to
