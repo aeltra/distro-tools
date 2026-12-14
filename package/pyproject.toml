@@ -35,6 +35,7 @@ packages = [
 "aeltra.package.aeltrapack.helpers" = [
     "python.sh",
     "arch.sh",
+    "cmake.sh",
 ]
 "aeltra.package.aeltrapack.relaxng" = [
     "package.rng.xml",
