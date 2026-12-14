@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "aeltra-repository"
 description = "Aeltra OS package repository index generator"
 readme = {text = "Aeltra OS package repository index generator", content-type = "text/plain"}
-license = {text = "MIT"}
+license = "MIT"
 authors = [{name = "Tobias Koch", email = "tobias.koch@gmail.com"}]
 keywords = ["Aeltra", "OS", "package", "repository", "index"]
 classifiers = [
