@@ -1,12 +1,11 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "aeltra-package"
 description = "Aeltra OS packaging scripts and tools"
 readme = {text = "Aeltra OS packaging scripts and tools", content-type = "text/plain"}
-license = "MIT"
 authors = [{name = "Tobias Koch", email = "tobias.koch@gmail.com"}]
 keywords = ["Aeltra", "OS", "packaging", "development"]
 classifiers = [

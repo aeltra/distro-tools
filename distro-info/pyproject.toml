@@ -1,12 +1,11 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "aeltra-distro-info"
 description = "Aeltra OS distro info"
 readme = {text = "Aeltra OS distro info", content-type = "text/plain"}
-license = "MIT"
 authors = [{name = "Tobias Koch", email = "tobias.koch@gmail.com"}]
 keywords = ["Aeltra", "OS", "distro", "versions", "releases", "mirrors"]
 classifiers = [
