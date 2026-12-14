@@ -1,3 +1,12 @@
+aeltra-distro-tools (1.20.9-1) unstable; urgency=medium
+
+  * package: deb2aeltra fills in ${source:Synopsis} and
+    ${source:Extended-Description} with the description of the source
+    paragraph of the control file. It copied them into the recipe as
+    they were.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Mon, 14 Dec 2026 10:38:23 +0300
+
 aeltra-distro-tools (1.20.8-1) unstable; urgency=medium
 
   * package: aeltra-pack writes a library dependency on a variant of the
