@@ -50,6 +50,8 @@ aept --offline-root "$AELTRA_SYSROOT" mark manual --all
 +tools-g++
 +tools-gawk
 +tools-grep
++tools-findutils
++tools-sed
 +tools-perl
 +tools-autoconf
 +tools-automake
