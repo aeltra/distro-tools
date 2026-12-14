@@ -1,3 +1,15 @@
+aeltra-distro-tools (1.20.10-1) unstable; urgency=medium
+
+  * package: aeltra-pack runs cmake in the rules with CPPFLAGS added to
+    CFLAGS and CXXFLAGS. CMake does not read CPPFLAGS, so projects built
+    with it missed -D_FORTIFY_SOURCE=2 and -Wdate-time.
+  * image-gen: build-essential installs GNU findutils and sed in the
+    tools folder, as it does grep and gawk.
+  * The projects give their license as an SPDX string, the table is
+    deprecated. Building them needs setuptools 77 or newer.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Mon, 14 Dec 2026 12:01:17 +0300
+
 aeltra-distro-tools (1.20.9-1) unstable; urgency=medium
 
   * package: deb2aeltra fills in ${source:Synopsis} and
