@@ -34,9 +34,9 @@
 
             <ref name="source"/>
 
-            <zeroOrMore>
+            <oneOrMore>
                 <ref name="package"/>
-            </zeroOrMore>
+            </oneOrMore>
 
             <ref name="changelog"/>
         </element>

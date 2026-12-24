@@ -319,6 +319,16 @@ class PackageControl:
             if action == "would_build":
                 return
 
+            # A build that has no package to put its files into runs for
+            # nothing. Where that is meant, the condition belongs to the
+            # source, and the build is skipped.
+            if not self.bin_pkgs:
+                raise PackagingError(
+                    "nothing to build: every binary package is disabled "
+                    "or left out by its condition."
+                )
+            #end if
+
             if action not in self.NO_DEPS_ACTIONS and \
                     not self.parms.get("ignore_deps"):
                 missing_deps = self._missing_build_dependencies()
