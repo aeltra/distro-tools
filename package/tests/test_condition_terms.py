@@ -213,3 +213,76 @@ def test_build_box_is_found_from_etc_target(tmp_path, monkeypatch):
     monkeypatch.setattr(Platform, "is_build_box_target",
         staticmethod(lambda: False))
     assert build_requirements(tmp_path) == "c"
+
+
+# A target build is the same whichever machine built it: the tools only
+# make it faster. A condition that looks at the machine of the tools in
+# a target build would make the builder decide what comes out, so it is
+# turned down, on every machine and for every kind of build.
+
+@pytest.mark.parametrize("condition", [
+    "tools-x86_64",
+    "target-build and tools-x86_64",
+    "target-build and !tools-aarch64",
+    "(tools-build or target-build) and tools-s390x",
+    "tools-x86_64 or tools-aarch64",
+    "!tools-build and tools-riscv64 and musl",
+    "tools-x86_64 and build-box",
+])
+def test_a_target_build_must_not_depend_on_the_tools_machine(tmp_path,
+        condition):
+    for where in ("source_if", "requires_if", "package_if"):
+        specfile = recipe(tmp_path, **{where: condition})
+
+        with pytest.raises(MalformedSpecfile) as info:
+            specfile.validate()
+
+        assert "a target build must not depend on the machine of the " \
+            "tools" in str(info.value)
+
+
+@pytest.mark.parametrize("condition", [
+    "tools-build and tools-x86_64",
+    "cross-tools-build and tools-aarch64 and riscv64",
+    "(target-build and x86_64) or (tools-build and tools-x86_64)",
+    "(target-build and (x86_64 or powerpc64le)) or "
+        "(tools-build and (tools-x86_64 or tools-powerpc64le))",
+    "!target-build and !tools-s390x",
+    "target-build or tools-x86_64",
+    "target-build and (tools-x86_64 or !tools-x86_64)",
+    PPC64LE,
+])
+def test_the_tools_machine_may_decide_any_other_build(tmp_path, condition):
+    specfile = recipe(
+        tmp_path, source_if=condition, requires_if=condition,
+        package_if=condition
+    )
+
+    assert specfile.validate() is specfile
+
+
+def test_the_error_names_the_term_and_where_it_is(tmp_path):
+    specfile = recipe(
+        tmp_path, package_if="target-build and !tools-aarch64 and musl"
+    )
+
+    with pytest.raises(MalformedSpecfile) as info:
+        specfile.validate()
+
+    assert str(info.value) == (
+        "condition errors:\n"
+        "* package/@if on line 5 of package 'a-dev': "
+        "'target-build and !tools-aarch64 and musl': "
+        "a target build must not depend on the machine of the tools, "
+        'which "tools-aarch64" makes it do.'
+    )
+
+
+def test_a_misspelt_term_is_reported_once(tmp_path):
+    specfile = recipe(tmp_path, requires_if="tools-x86_64 and mussl")
+
+    with pytest.raises(MalformedSpecfile) as info:
+        specfile.validate()
+
+    assert str(info.value).count("\n* ") == 1
+    assert 'unknown term "mussl"' in str(info.value)

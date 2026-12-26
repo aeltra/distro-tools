@@ -185,6 +185,10 @@ class Specfile:
         Checks every condition, whatever the build is for: a term that is
         misspelt is found on any machine, and not only where it would have
         been true.
+
+        A condition must not make a target build depend on the machine of
+        the tools either. The tools only make a build faster, and what is
+        built for a target is the same whichever machine did it.
         """
         errors = []
         parser = FilterParser([], known_terms=self.condition_terms())
@@ -196,6 +200,18 @@ class Specfile:
                 parser.parse(expr)
             except FilterParser.Error as e:
                 errors.append(self._condition_error(element, expr, e))
+                continue
+            #end try
+
+            term = self._tools_term_deciding_a_target_build(expr)
+
+            if term:
+                errors.append(self._condition_error(
+                    element, expr,
+                    'a target build must not depend on the machine of the '
+                    'tools, which "%s" makes it do' % term
+                ))
+            #end if
         #end for
 
         if errors:
@@ -306,6 +322,40 @@ class Specfile:
     #end function
 
     # PRIVATE
+
+    def _tools_term_deciding_a_target_build(self, expr):
+        """
+        Returns the first term for a machine of the tools that changes what
+        the condition says in a target build, and None when there is none.
+        """
+        tools_terms = [
+            "tools-{}".format(machine) for machine in Platform.MACHINES
+        ]
+
+        if not any(term in expr for term in tools_terms):
+            return None
+
+        for machine in Platform.MACHINES:
+            for libc_name in Specfile.LIBC_NAMES:
+                for build_box in ([], ["build-box"]):
+                    true_terms = \
+                        ["target-build", machine, libc_name, *build_box]
+
+                    # What the condition says for tools that it knows
+                    # nothing about.
+                    expected = FilterParser(true_terms).parse(expr)
+
+                    for term in tools_terms:
+                        if FilterParser([*true_terms, term]).parse(expr) \
+                                is not expected:
+                            return term
+                    #end for
+                #end for
+            #end for
+        #end for
+
+        return None
+    #end function
 
     def _condition_error(self, element, expr, error):
         # The line is one of the file the element was written in, which for
