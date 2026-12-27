@@ -188,7 +188,9 @@ class Specfile:
 
         A condition must not make a target build depend on the machine of
         the tools either. The tools only make a build faster, and what is
-        built for a target is the same whichever machine did it.
+        built for a target is the same whichever machine did it. That goes
+        for the builds a condition is reached in: one that is inside another
+        only counts where the other one holds.
         """
         errors = []
         parser = FilterParser([], known_terms=self.condition_terms())
@@ -203,7 +205,13 @@ class Specfile:
                 continue
             #end try
 
-            term = self._tools_term_deciding_a_target_build(expr)
+            try:
+                term = self._tools_term_deciding_a_target_build(element)
+            except FilterParser.Error:
+                # A condition around this one is broken, and is reported
+                # where it is.
+                continue
+            #end try
 
             if term:
                 errors.append(self._condition_error(
@@ -323,17 +331,38 @@ class Specfile:
 
     # PRIVATE
 
-    def _tools_term_deciding_a_target_build(self, expr):
+    def _condition_with_those_around_it(self, element):
+        """
+        Returns the condition of an element together with the ones it only
+        counts under: those of the elements it is in, and that of the source,
+        which decides for the whole recipe.
+        """
+        around = [element, *element.iterancestors()]
+        source = self.xml_doc.getroot().find("source")
+
+        if source is not None and source not in around:
+            around.append(source)
+
+        return " and ".join(
+            "({})".format(part.get("if"))
+                for part in reversed(around) if part.get("if")
+        )
+    #end function
+
+    def _tools_term_deciding_a_target_build(self, element):
         """
         Returns the first term for a machine of the tools that changes what
-        the condition says in a target build, and None when there is none.
+        the condition of an element says in a target build, and None when
+        there is none.
         """
         tools_terms = [
             "tools-{}".format(machine) for machine in Platform.MACHINES
         ]
 
-        if not any(term in expr for term in tools_terms):
+        if not any(term in element.get("if") for term in tools_terms):
             return None
+
+        expr = self._condition_with_those_around_it(element)
 
         for machine in Platform.MACHINES:
             for libc_name in Specfile.LIBC_NAMES:

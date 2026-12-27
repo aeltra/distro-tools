@@ -286,3 +286,124 @@ def test_a_misspelt_term_is_reported_once(tmp_path):
 
     assert str(info.value).count("\n* ") == 1
     assert 'unknown term "mussl"' in str(info.value)
+
+
+# A condition inside another one only counts where the other one holds.
+# In a recipe that is never built for a target, or in a part of it that
+# no target build gets to, the machine of the tools may decide.
+
+NESTED = """\
+<?xml version="1.0" encoding="utf-8"?>
+<control>
+    <source name="a" repo="core" architecture-independent="false"
+            if="{source_if}">
+        <description><summary>A</summary><p>A.</p></description>
+        <patches>
+            <patchset if="{patchset_if}">
+                <file src="a.patch" if="{patch_if}"/>
+            </patchset>
+        </patches>
+        <rules/>
+    </source>
+    <package name="a-bin" section="utils" if="{binary_if}">
+        <description><summary>A</summary><p>A.</p></description>
+        <requires>
+            <package name="b" if="{depends_if}"/>
+        </requires>
+        <contents>
+            <file src="/usr/bin/a" if="{file_if}"/>
+        </contents>
+    </package>
+    <changelog>
+        <release version="1.0" revision="1" maintainer="M" email="m@a.org"
+                date="2026-12-07 12:00:00+03:00">
+            <changeset><li>A</li></changeset>
+        </release>
+    </changelog>
+</control>
+"""
+
+
+def nested(tmp_path, **conditions):
+    for part in ("source", "patchset", "patch", "binary", "depends", "file"):
+        conditions.setdefault(part + "_if", "true")
+
+    (tmp_path / "package.xml").write_text(NESTED.format(**conditions))
+    return Specfile(os.path.join(str(tmp_path), "package.xml"))
+
+
+@pytest.mark.parametrize("conditions", [
+    # The source decides for everything in the recipe, also for what is
+    # not inside its element.
+    dict(source_if="tools-build", patchset_if="tools-x86_64"),
+    dict(source_if="tools-build", patch_if="tools-x86_64"),
+    dict(source_if="tools-build", binary_if="tools-x86_64"),
+    dict(source_if="tools-build", depends_if="tools-x86_64"),
+    dict(source_if="tools-build", file_if="!tools-aarch64"),
+    dict(source_if="tools-build or cross-tools-build",
+        file_if="tools-s390x"),
+    # A patch set decides for its patches.
+    dict(patchset_if="tools-build", patch_if="tools-x86_64"),
+    dict(patchset_if="!target-build", patch_if="tools-x86_64 and musl"),
+    # A binary package decides for what it needs and for its contents.
+    dict(binary_if="tools-build", depends_if="tools-x86_64"),
+    dict(binary_if="tools-build", file_if="tools-x86_64"),
+    # All of them together.
+    dict(source_if="tools-build or target-build", binary_if="!target-build",
+        file_if="tools-x86_64"),
+])
+def test_a_condition_counts_where_those_around_it_hold(tmp_path, conditions):
+    specfile = nested(tmp_path, **conditions)
+
+    assert specfile.validate() is specfile
+
+
+@pytest.mark.parametrize("conditions, element", [
+    # The condition around it lets a target build through.
+    (dict(source_if="tools-build or target-build",
+        depends_if="tools-x86_64"), "package"),
+    (dict(patchset_if="musl", patch_if="tools-x86_64"), "file"),
+    (dict(binary_if="target-build", file_if="tools-x86_64"), "file"),
+    # A patch set has no say over a binary package, nor the other way.
+    (dict(patchset_if="tools-build", file_if="tools-x86_64"), "file"),
+    (dict(binary_if="tools-build", patch_if="tools-x86_64"), "file"),
+])
+def test_a_condition_a_target_build_gets_to_is_refused(tmp_path, conditions,
+        element):
+    specfile = nested(tmp_path, **conditions)
+
+    with pytest.raises(MalformedSpecfile) as info:
+        specfile.validate()
+
+    message = str(info.value)
+
+    assert message.count("\n* ") == 1
+    assert "* %s/@if on line " % element in message
+    assert ": 'tools-x86_64': a target build must not depend" in message
+
+
+def test_the_condition_around_it_is_reported_and_not_the_one_inside(tmp_path):
+    specfile = nested(
+        tmp_path, binary_if="tools-x86_64", depends_if="musl",
+        file_if="x86_64"
+    )
+
+    with pytest.raises(MalformedSpecfile) as info:
+        specfile.validate()
+
+    assert str(info.value).count("\n* ") == 1
+    assert "* package/@if on line 13 of package 'a-bin': 'tools-x86_64': " \
+        in str(info.value)
+
+
+def test_a_broken_condition_around_it_is_reported_once(tmp_path):
+    specfile = nested(
+        tmp_path, binary_if="tools-build and", file_if="tools-x86_64"
+    )
+
+    with pytest.raises(MalformedSpecfile) as info:
+        specfile.validate()
+
+    assert str(info.value).count("\n* ") == 1
+    assert 'operator "and" at position 13 is missing its right' \
+        in str(info.value)
