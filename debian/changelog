@@ -1,3 +1,16 @@
+aeltra-distro-tools (1.20.15-1) unstable; urgency=medium
+
+  * package: a condition that makes a target build depend on the machine
+    of the tools fails the validation. The tools only make a build
+    faster, and the build system hands a target build to any builder, so
+    such a build was skipped on one builder and ran on another. A
+    condition counts together with the ones around it and with that of
+    the source: in a tools or cross-tools build, and in a recipe or a
+    part of it that no target build gets to, the machine of the tools
+    may decide as before.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Sun, 27 Dec 2026 23:38:12 +0300
+
 aeltra-distro-tools (1.20.14-1) unstable; urgency=medium
 
   * package: a recipe needs at least one binary package, and aeltra-pack
