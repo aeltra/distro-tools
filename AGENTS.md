@@ -92,6 +92,12 @@ tree on `PATH` and `PYTHONPATH`, to run them without installing.
 * `../aeltra-ports`: the recipes that `aeltra-pack` builds, among them
   the one for distro-tools itself (`core/d/distro-tools`).
 * `../aept`: the package manager.
+* `../build-system`: the build server and the package watcher. Both
+  decide by the condition of a source which builds it gets, with the
+  terms that `aeltra-pack` sets (`packagecontrol.py`), and the server
+  has the condition language a second time in C++. A change to the
+  terms or to the language (`filterparser.py`, `specfile.py`) has to be
+  made there as well, see "Condition Terms" in its `AGENTS.md`.
 * `../build-box`: build chroots; uses `aeltra.miscellaneous` and the
   `build-essential` spec of `aeltra-image`.
 * `../aeltra-bootstrap`: builds the distribution from scratch with these
