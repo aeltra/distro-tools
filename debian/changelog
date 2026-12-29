@@ -1,3 +1,14 @@
+aeltra-distro-tools (1.20.16-1) unstable; urgency=medium
+
+  * package: copyright.xml takes the form that the licence scanner
+    writes as well: the licence of the project, sections with a reason,
+    a mark for review, a bundled component and a credit sentence, and
+    the licence texts by handle. Such a recipe failed to validate. The
+    form converted from Debian's copyright files stays valid as it was,
+    the two are not mixed.
+
+ -- Tobias Koch <tobias.koch@gmail.com>  Wed, 30 Dec 2026 00:23:59 +0300
+
 aeltra-distro-tools (1.20.15-1) unstable; urgency=medium
 
   * package: a condition that makes a target build depend on the machine
