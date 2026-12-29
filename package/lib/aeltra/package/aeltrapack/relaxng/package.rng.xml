@@ -199,33 +199,136 @@
     <!-- COPYRIGHT -->
     <define name="copyright">
         <element name="copyright">
-            <oneOrMore>
-                <element name="files">
-                    <attribute name="license"/>
+            <choice>
+                <!--
+                 The analysis of a source tree: the licence of the project
+                 for every file that no section names, sections for the
+                 others, and the licence texts that they refer to by
+                 handle.
+                -->
+                <group>
+                    <optional>
+                        <attribute name="version"/>
+                    </optional>
+                    <optional>
+                        <attribute name="generator"/>
+                    </optional>
+                    <optional>
+                        <attribute name="date"/>
+                    </optional>
+                    <optional>
+                        <attribute name="tidied"/>
+                    </optional>
+
+                    <element name="project">
+                        <attribute name="license"/>
+                        <ref name="copyright-scope"/>
+                        <ref name="copyright-statements"/>
+                    </element>
+
+                    <zeroOrMore>
+                        <element name="files">
+                            <attribute name="license"/>
+
+                            <optional>
+                                <attribute name="component"/>
+                                <optional>
+                                    <attribute name="component-version"/>
+                                </optional>
+                            </optional>
+
+                            <ref name="copyright-scope"/>
+
+                            <oneOrMore>
+                                <element name="file">
+                                    <attribute name="src"/>
+                                </element>
+                            </oneOrMore>
+
+                            <ref name="copyright-statements"/>
+                        </element>
+                    </zeroOrMore>
+
+                    <zeroOrMore>
+                        <ref name="copyright-license"/>
+                    </zeroOrMore>
+                </group>
+
+                <!--
+                 The form converted from the copyright file of a Debian
+                 source package, which stays valid until every recipe has
+                 an analysis.
+                -->
+                <group>
                     <oneOrMore>
-                        <element name="file">
-                            <attribute name="src"/>
+                        <element name="files">
+                            <attribute name="license"/>
+                            <oneOrMore>
+                                <element name="file">
+                                    <attribute name="src"/>
+                                </element>
+                            </oneOrMore>
+                            <optional>
+                                <element name="copyright-notice">
+                                    <text/>
+                                </element>
+                            </optional>
+                            <optional>
+                                <element name="license">
+                                    <text/>
+                                </element>
+                            </optional>
                         </element>
                     </oneOrMore>
-                    <optional>
-                        <element name="copyright-notice">
-                            <text/>
-                        </element>
-                    </optional>
-                    <optional>
-                        <element name="license">
-                            <text/>
-                        </element>
-                    </optional>
-                </element>
-            </oneOrMore>
 
-            <zeroOrMore>
-                <element name="license">
-                    <attribute name="handle"/>
-                    <text/>
-                </element>
-            </zeroOrMore>
+                    <zeroOrMore>
+                        <ref name="copyright-license"/>
+                    </zeroOrMore>
+                </group>
+            </choice>
+        </element>
+    </define>
+
+    <!--
+     What the project and each section of an analysis say of themselves:
+     the handles of their licence texts, why they are what they are, and
+     whether a person still has to look at them.
+    -->
+    <define name="copyright-scope">
+        <optional>
+            <attribute name="text"/>
+        </optional>
+        <optional>
+            <attribute name="reason"/>
+        </optional>
+        <optional>
+            <attribute name="review">
+                <value>yes</value>
+            </attribute>
+        </optional>
+    </define>
+
+    <!--
+     The copyright notices of the files, and the credit sentence that a
+     licence asks for.
+    -->
+    <define name="copyright-statements">
+        <optional>
+            <element name="copyright-notice">
+                <text/>
+            </element>
+        </optional>
+        <optional>
+            <element name="attribution">
+                <text/>
+            </element>
+        </optional>
+    </define>
+
+    <define name="copyright-license">
+        <element name="license">
+            <attribute name="handle"/>
+            <text/>
         </element>
     </define>
 
