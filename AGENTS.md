@@ -16,6 +16,13 @@ as `aeltra-distro-tools`:
 * `aeltra-image` makes system roots and images from spec files,
   including the `build-essential` spec that build-box uses.
 
+How packages report their licences and copyright is being redone, and
+the build side of it is work on `aeltra-pack`. The plan is
+`../design-docs/PACKAGE-LICENSES.md`, with `SBOMs.md` next to it. Its
+"Order of work" says what is done and what comes next. Read it before
+working on anything that has to do with `copyright.xml`, the field
+`License`, debug information or SBOMs.
+
 ## Layout
 
 Each folder at the top is a Python project of its own, with `bin`,
@@ -61,13 +68,17 @@ tree on `PATH` and `PYTHONPATH`, to run them without installing.
   block, `#end function`, `#end if`, `#end for`, `#end while`,
   `#end try`, `#end with`, `#end class`.
 * Comments and docstrings say why, in plain sentences. Name a thing by
-  what it is, not by the brand of whoever makes it.
+  what it is, not by the brand of whoever makes it, and do not give a
+  tool of Debian as the reason for what the code does.
 * Files are replaced atomically (`.new` and `os.replace`) with the mode
   of the old file kept (`shutil.copymode`); check `git diff --summary`
   for mode changes before a commit.
 * Inside a build-box target, the home of the host is at
   `<home>/RealHome`. What belongs to the user rather than to the target
   (the cache, `auth.conf`) is looked up there, as aept and build-box do.
+* `auth.conf` holds credentials. An agent never reads, prints or copies
+  the one of the maintainer (`~/.aeltra/auth.conf`), tests write their
+  own.
 
 ## Commits and releases
 
@@ -102,3 +113,7 @@ tree on `PATH` and `PYTHONPATH`, to run them without installing.
   `build-essential` spec of `aeltra-image`.
 * `../aeltra-bootstrap`: builds the distribution from scratch with these
   tools.
+* `../license-scanner`: `aeltra-license-scan`, which writes the
+  `copyright.xml` that `aeltra-pack` reads.
+* `../design-docs`: the design documents, among them the plan for
+  licences and copyright and the one for SBOMs.
